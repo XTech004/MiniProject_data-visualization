@@ -3,12 +3,81 @@
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
 from typing import Any
 
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.exceptions import InconsistentVersionWarning
+
+from src.train_forecast import build_supervised_features
+
+
+def _fit_fallback_model_bundle(monthly: pd.DataFrame) -> dict[str, Any]:
+    """Fit GradientBoostingRegressor directly from monthly CSV when joblib pickle is incompatible."""
+    feat_df, feature_cols = build_supervised_features(monthly)
+    gb_full = GradientBoostingRegressor(
+        n_estimators=180,
+        learning_rate=0.03,
+        max_depth=3,
+        subsample=0.85,
+        min_samples_leaf=8,
+        random_state=42,
+    )
+    gb_full.fit(feat_df[feature_cols], feat_df["target_delta"])
+
+    tail = monthly.sort_values("date").tail(6).reset_index(drop=True)
+    latest_brent = float(tail["brent_mean"].iloc[-1])
+    prev_brent = float(tail["brent_mean"].iloc[-2])
+    prev2_brent = float(tail["brent_mean"].iloc[-3])
+    latest_gpr = float(tail["gpr"].iloc[-1])
+    prev_gpr = float(tail["gpr"].iloc[-2])
+    gpr_roll6 = float(tail["gpr"].mean())
+    latest_features = {
+        "brent_lag1": latest_brent,
+        "brent_lag2": prev_brent,
+        "brent_lag3": prev2_brent,
+        "brent_mom_lag1": latest_brent - prev_brent,
+        "brent_mom_lag2": prev_brent - prev2_brent,
+        "brent_roll3_lag1": float(tail["brent_mean"].tail(3).mean()),
+        "brent_roll6_lag1": float(tail["brent_mean"].mean()),
+        "spread_lag1": float(tail["brent_wti_spread"].iloc[-1]),
+        "vol_lag1": float(tail["brent_vol_m"].iloc[-1]),
+        "vol_roll3_lag1": float(tail["brent_vol_m"].tail(3).mean()),
+        "gpr_lag1": latest_gpr,
+        "gpr_lag2": prev_gpr,
+        "gprt_lag1": float(tail["gprt"].iloc[-1]),
+        "gpra_lag1": float(tail["gpra"].iloc[-1]),
+        "gpr_roll3_lag1": float(tail["gpr"].tail(3).mean()),
+        "gpr_roll6_lag1": gpr_roll6,
+        "gpr_change_lag1": latest_gpr - prev_gpr,
+        "gpr_shock_ratio_lag1": latest_gpr / gpr_roll6 if gpr_roll6 else 1.0,
+    }
+    return {
+        "model": gb_full,
+        "feature_cols": feature_cols,
+        "latest_features": latest_features,
+        "latest_date": str(monthly["date"].max().date()),
+        "latest_brent": latest_brent,
+    }
+
+
+def _load_or_fit_model_bundle(data_dir: Path, monthly: pd.DataFrame) -> dict[str, Any]:
+    """Load saved joblib bundle if compatible; otherwise fit cleanly from monthly CSV."""
+    bundle_path = data_dir / "gb_brent_model.joblib"
+    if bundle_path.exists():
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", InconsistentVersionWarning)
+                bundle = joblib.load(bundle_path)
+            if isinstance(bundle, dict) and "model" in bundle and "feature_cols" in bundle:
+                return bundle
+        except Exception:
+            pass
+    return _fit_fallback_model_bundle(monthly)
 
 
 def load_dashboard_data(data_dir: Path) -> dict[str, Any]:
@@ -21,7 +90,7 @@ def load_dashboard_data(data_dir: Path) -> dict[str, Any]:
     forecasts = pd.read_csv(data_dir / "forecast_results.csv", parse_dates=["date"]).sort_values("date").reset_index(drop=True)
     feature_importance = pd.read_csv(data_dir / "feature_importance.csv")
     diagnostics = json.loads((data_dir / "diagnostics.json").read_text(encoding="utf-8"))
-    model_bundle = joblib.load(data_dir / "gb_brent_model.joblib")
+    model_bundle = _load_or_fit_model_bundle(data_dir, monthly)
     return {
         "daily": daily,
         "monthly": monthly,

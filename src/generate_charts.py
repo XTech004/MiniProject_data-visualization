@@ -91,20 +91,20 @@ def _chart_01_timeline(monthly: pd.DataFrame, events: pd.DataFrame, out_dir: Pat
     y_top = monthly["brent_mean"].max() * 1.24
     ax1.set_ylim(0, y_top)
     short_labels = {
-        "gulf_war_1990": ("Gulf War\n(1990)", 0.94),
-        "sep11_afghanistan_2001": ("9/11\n(2001)", 0.78),
-        "iraq_war_2003": ("Iraq War\n(2003)", 0.94),
-        "arab_spring_libya_2011": ("Arab Spring\n(2011)", 0.96),
-        "russia_ukraine_2022": ("Russia-Ukraine\n(2022)", 0.96),
-        "middle_east_2023": ("Middle East\n(2023-24)", 0.78),
+        "gulf_war_1990": ("Gulf War\n(1990)", 0.94, 0),
+        "sep11_afghanistan_2001": ("9/11\n(2001)", 0.78, 0),
+        "iraq_war_2003": ("Iraq War\n(2003)", 0.94, 0),
+        "arab_spring_libya_2011": ("Arab Spring\n(2011)", 0.96, 0),
+        "russia_ukraine_2022": ("Russia-Ukraine\n(2022)", 0.96, -420),
+        "middle_east_2023": ("Middle East\n(2023-24)", 0.96, 420),
     }
     for _, ev in events.iterrows():
         s = pd.to_datetime(ev["start_date"])
         e = pd.to_datetime(ev["end_date"])
         ax1.axvspan(s, e, color=PALETTE["war"], alpha=0.11)
         ax2.axvspan(s, e, color=PALETTE["war"], alpha=0.11)
-        txt, y_frac = short_labels.get(ev["event_id"], (ev["event_name"], 0.92))
-        ax1.text(s, y_top * y_frac, txt, fontsize=8, color="#991B1B", fontweight="bold", ha="center", va="top")
+        txt, y_frac, dx_days = short_labels.get(ev["event_id"], (ev["event_name"], 0.92, 0))
+        ax1.text(s + pd.Timedelta(days=dx_days), y_top * y_frac, txt, fontsize=8, color="#991B1B", fontweight="bold", ha="center", va="top")
 
     ax1.set_title("Historical Crude Oil Price Trends (Brent & WTI) vs. Geopolitical Risk (1987-2026)", pad=28, loc="left")
     ax1.set_ylabel("Price (USD / Barrel)")
@@ -122,7 +122,7 @@ def _chart_01_timeline(monthly: pd.DataFrame, events: pd.DataFrame, out_dir: Pat
     ax2.set_ylabel("GPR Index")
     ax2.set_xlabel("Year")
     ax2.grid(True, alpha=0.7)
-    ax2.legend(loc="upper left", ncol=3)
+    ax2.legend(loc="upper right", ncol=3)
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)
 
@@ -152,12 +152,14 @@ def _chart_02_event_study(daily: pd.DataFrame, events: pd.DataFrame, out_dir: Pa
 
     ax.axvline(0, color=PALETTE["ink"], ls="--", lw=1.4)
     ax.axhline(100, color="#94A3B8", ls=":", lw=1.1)
-    ax.text(1.5, ax.get_ylim()[1] * 0.96, "War Onset (T = 0)", fontsize=9.5, fontweight="bold", color=PALETTE["ink"], va="top")
-    ax.set_title("War Event Study: Normalized Brent Price Trajectory (T-30 to T+90 Trading Days)", loc="left", pad=12)
+    y_min, y_max = ax.get_ylim()
+    ax.set_ylim(y_min, y_max * 1.04)
+    ax.text(2.0, y_max * 0.99, "War Onset (T = 0)", fontsize=9.5, fontweight="bold", color=PALETTE["ink"], va="top", bbox={"boxstyle": "round,pad=0.22", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1"})
+    ax.set_title("War Event Study: Normalized Brent Price Trajectory (T-30 to T+90 Trading Days)", loc="left", pad=64)
     ax.set_xlabel("Trading Days Relative to Conflict Onset (T = 0)")
     ax.set_ylabel("Indexed Brent Price (T0 = 100)")
     ax.grid(True, alpha=0.7)
-    ax.legend(loc="upper left", ncol=2, fontsize=8.8)
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.01), ncol=2, fontsize=8.8, frameon=False)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     return _save(fig, out_dir / "02_war_event_study_line.png")
@@ -407,22 +409,24 @@ def _chart_09_forecast(preds: pd.DataFrame, metrics: pd.DataFrame, fi: pd.DataFr
     ax1.plot(preds["date"], preds["pred_gb_gpr"], color=PALETTE["brent"], lw=1.6, ls="-.", label="Gradient Boosting + GPR")
 
     summary_lines = [
-        f"{r['model']}: MAE=${r['mae']:.2f} | RMSE=${r['rmse']:.2f} | MAPE={r['mape']:.1f}% | Dir={r['directional_accuracy']:.1f}%"
+        f"{r['model']}: MAE={r['mae']:.2f} USD | RMSE={r['rmse']:.2f} USD | MAPE={r['mape']:.1f}% | Dir={r['directional_accuracy']:.1f}%"
         for _, r in metrics.iterrows()
     ]
+    ax1.set_ylim(0, max(preds["actual_brent"].max(), preds["pred_arima"].max()) * 1.30)
     ax1.text(
         0.015,
-        0.05,
+        0.96,
         "\n".join(summary_lines),
         transform=ax1.transAxes,
-        fontsize=8.2,
-        bbox={"boxstyle": "round,pad=0.45", "facecolor": "#FFFFFF", "edgecolor": "#CBD5E1", "alpha": 0.94},
+        fontsize=8.0,
+        va="top",
+        bbox={"boxstyle": "round,pad=0.42", "facecolor": "#FFFFFF", "edgecolor": "#CBD5E1", "alpha": 0.95},
         family="monospace",
     )
-    ax1.set_title("Out-of-Sample Brent Price Forecasting Comparison (Chronological 20% Test Split: 2019-2026)", loc="left", pad=10)
+    ax1.set_title("Out-of-Sample Brent Price Forecasting Comparison (Chronological 20% Test Split: 2019-2026)", loc="left", pad=26)
     ax1.set_ylabel("Brent Price (USD / bbl)")
     ax1.grid(True, alpha=0.7)
-    ax1.legend(loc="upper left", ncol=4)
+    ax1.legend(loc="lower left", bbox_to_anchor=(0.0, 1.01), ncol=4, frameon=False)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 

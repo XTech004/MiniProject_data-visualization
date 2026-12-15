@@ -197,7 +197,7 @@ def parse_yahoo_ohlc_json(path: Path, symbol: str) -> pd.DataFrame:
         }
     )
     df = df.dropna(subset=["date", "open", "high", "low", "close"])
-    df = df[(df["open"] > 0) & (df["high"] > 0) & (df["low"] > 0) & (df["close"] > 0)]
+    df["negative_price_flag"] = (df["open"] <= 0) | (df["low"] <= 0) | (df["close"] <= 0)
     # Enforce OHLC consistency in case of minor feed glitches
     df["high"] = df[["open", "high", "low", "close"]].max(axis=1)
     df["low"] = df[["open", "high", "low", "close"]].min(axis=1)
@@ -263,7 +263,17 @@ def build_processed_datasets(raw_dir: Path, out_dir: Path) -> dict[str, Path]:
         tolerance=pd.Timedelta(days=3),
     )
 
-    # Monthly OHLC + mean + realized monthly volatility from daily trading series
+    # Compute monthly realized Brent volatility from full Brent series (avoids sparse WTI overlap e.g. July 1999)
+    brent_full = brent_df.sort_values("date").copy()
+    brent_full["brent_ret_full"], _ = compute_safe_returns(brent_full["brent_price"])
+    brent_full["month"] = brent_full["date"].dt.to_period("M").dt.to_timestamp()
+    brent_vol_monthly = (
+        brent_full.groupby("month", as_index=False)
+        .agg(brent_vol_m=("brent_ret_full", lambda s: s.dropna().std() * np.sqrt(252) * 100.0 if s.dropna().size >= 2 else np.nan))
+        .rename(columns={"month": "date"})
+    )
+
+    # Monthly OHLC + mean from daily trading series
     daily_m = daily.copy()
     daily_m["month"] = daily_m["date"].dt.to_period("M").dt.to_timestamp()
     monthly_oil = (
@@ -280,10 +290,10 @@ def build_processed_datasets(raw_dir: Path, out_dir: Path) -> dict[str, Path]:
             wti_close=("wti_price", "last"),
             wti_mean=("wti_price", "mean"),
             brent_wti_spread=("brent_wti_spread", "mean"),
-            brent_vol_m=("brent_return", lambda s: s.dropna().std() * np.sqrt(252) * 100.0 if s.dropna().size >= 5 else np.nan),
         )
         .rename(columns={"month": "date"})
     )
+    monthly_oil = pd.merge(monthly_oil, brent_vol_monthly, on="date", how="left")
     monthly_oil["brent_return_m"] = monthly_oil["brent_mean"].pct_change() * 100.0
     monthly_oil["brent_ma12"] = monthly_oil["brent_mean"].rolling(12, min_periods=3).mean()
     monthly_oil["volatility_regime"] = assign_volatility_regime(monthly_oil["brent_vol_m"])

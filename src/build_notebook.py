@@ -51,7 +51,7 @@ def create_notebook() -> nbformat.NotebookNode:
 |---|---|---|---|
 | **Europe Brent & WTI Spot Prices** | U.S. Energy Information Administration (EIA) | 1987-05-20 ถึง 2026-12-08 (8,454 วันทำการ) | ดาวน์โหลดไฟล์ทางการ `RBRTEd.xls`, `RWTCd.xls` |
 | **Geopolitical Risk Index (GPR Daily & Monthly/Country)** | Dario Caldara & Matteo Iacoviello (Federal Reserve Board, *AER 2022*) | รายวัน 1987–2026 และรายเดือน 475 เดือน (รวม 10 ประเทศสำคัญ) | ดาวน์โหลดไฟล์ทางการ `data_gpr_daily_recent.xls`, `data_gpr_export.xls` |
-| **Crude Oil Futures Daily OHLCV (`BZ=F`, `CL=F`)** | Yahoo Finance / ICE & NYMEX Futures Feed | 2016-12-15 ถึง 2026-12-15 (5,029 แถว) | ดึงข้อมูลราคา Open/High/Low/Close/Volume สำหรับกราฟแท่งเทียน |
+| **Crude Oil Futures Daily OHLCV (`BZ=F`, `CL=F`)** | Yahoo Finance / ICE & NYMEX Futures Feed | 2016-12-15 ถึง 2026-12-15 (5,031 แถว) | ดึงข้อมูลราคา Open/High/Low/Close/Volume สำหรับกราฟแท่งเทียน |
 
 โค้ดด้านล่างรองรับทั้งการรันในเครื่อง (Local) และบน **Google Colab** โดยจะโหลดชุดข้อมูลที่ผ่านการรวบรวมจาก GitHub Raw URL อัตโนมัติหากไม่พบไฟล์ในเครื่อง"""
         ),
@@ -161,19 +161,19 @@ ax1.plot(monthly["date"], monthly["brent_ma12"], color=PALETTE["ink"], lw=1.3, l
 y_top = monthly["brent_mean"].max() * 1.24
 ax1.set_ylim(0, y_top)
 short_labels = {
-    "gulf_war_1990": ("Gulf War\\n(1990)", 0.94),
-    "sep11_afghanistan_2001": ("9/11\\n(2001)", 0.78),
-    "iraq_war_2003": ("Iraq War\\n(2003)", 0.94),
-    "arab_spring_libya_2011": ("Arab Spring\\n(2011)", 0.96),
-    "russia_ukraine_2022": ("Russia-Ukraine\\n(2022)", 0.96),
-    "middle_east_2023": ("Middle East\\n(2023-24)", 0.78),
+    "gulf_war_1990": ("Gulf War\\n(1990)", 0.94, 0),
+    "sep11_afghanistan_2001": ("9/11\\n(2001)", 0.78, 0),
+    "iraq_war_2003": ("Iraq War\\n(2003)", 0.94, 0),
+    "arab_spring_libya_2011": ("Arab Spring\\n(2011)", 0.96, 0),
+    "russia_ukraine_2022": ("Russia-Ukraine\\n(2022)", 0.96, -420),
+    "middle_east_2023": ("Middle East\\n(2023-24)", 0.96, 420),
 }
 for _, ev in events.iterrows():
     s, e = pd.to_datetime(ev["start_date"]), pd.to_datetime(ev["end_date"])
     ax1.axvspan(s, e, color=PALETTE["war"], alpha=0.11)
     ax2.axvspan(s, e, color=PALETTE["war"], alpha=0.11)
-    txt, y_frac = short_labels.get(ev["event_id"], (ev["event_name"], 0.92))
-    ax1.text(s, y_top * y_frac, txt, fontsize=8, color="#991B1B", fontweight="bold", ha="center", va="top")
+    txt, y_frac, dx_days = short_labels.get(ev["event_id"], (ev["event_name"], 0.92, 0))
+    ax1.text(s + pd.Timedelta(days=dx_days), y_top * y_frac, txt, fontsize=8, color="#991B1B", fontweight="bold", ha="center", va="top")
 
 ax1.set_title("Chart 1 (Line Chart): Historical Crude Oil Trends (Brent & WTI) vs. GPR Index (1987-2026)", pad=26, loc="left")
 ax1.set_ylabel("Price (USD / Barrel)")
@@ -189,7 +189,7 @@ ax2.axhline(q90, color="#991B1B", ls="--", lw=1.2, label=f"90th Pct Shock ({q90:
 ax2.set_ylabel("GPR Index")
 ax2.set_xlabel("Year")
 ax2.grid(True, alpha=0.7)
-ax2.legend(loc="upper left", ncol=3)
+ax2.legend(loc="upper right", ncol=3)
 ax2.spines[["top", "right"]].set_visible(False)
 plt.show()"""
         ),
@@ -388,8 +388,8 @@ plt.show()"""
 จากหลักฐานเชิงประจักษ์ตลอด 39 ปี (1987–2026) เราสรุป **4 ข้อค้นพบสำคัญ (Key Investor Takeaways)** ได้ดังนี้:
 
 1. **ตลาดน้ำมันเปลี่ยนพฤติกรรมแบบก้าวกระโดดเมื่อเข้าสู่ "ภาวะสงคราม" (Regime Shift — ยืนยันจาก Comparative Correlation Heatmap):**
-   - ในช่วงปกติ (`GPR < 114.6`) ความสัมพันธ์ระหว่างดัชนี GPR กับความผันผวนของน้ำมันแทบไม่มีนัยสำคัญ (`r = -0.20`)
-   - แต่เมื่อเข้าสู่ช่วงความเสี่ยงภูมิรัฐศาสตร์สูง (`GPR >= 114.6`) ความสัมพันธ์ระหว่าง **GPR กับความผันผวน (Volatility)** พุ่งขึ้นอย่างชัดเจนเป็น **`r = +0.59`** (โดย `GPR Acts` มี `r = +0.53` และ `GPR Threats` มี `r = +0.48`)
+   - ในช่วงปกติ (`GPR < 114.5`) ความสัมพันธ์ระหว่างดัชนี GPR กับความผันผวนของน้ำมันแทบไม่มีนัยสำคัญ (`r = -0.18`)
+   - แต่เมื่อเข้าสู่ช่วงความเสี่ยงภูมิรัฐศาสตร์สูง (`GPR >= 114.5`) ความสัมพันธ์ระหว่าง **GPR กับความผันผวน (Volatility)** พุ่งขึ้นอย่างชัดเจนเป็น **`r = +0.57`** (โดย `GPR Threats` มี `r = +0.53` และ `GPR Acts` มี `r = +0.48`)
 2. **ไม่ใช่ทุกสงครามที่ดันราคาน้ำมันพุ่งเท่ากัน (Event Study & Candlestick):**
    - สงครามที่กระทบแหล่งผลิตหรือเส้นทางขนส่งน้ำมันโดยตรง เช่น **สงครามอ่าวเปอร์เซีย (1990)** และ **รัสเซีย–ยูเครน (2022)** ทำให้ Brent พุ่งแรงภายในไม่กี่สัปดาห์ และทิ้งไส้เทียน (Upper Wicks) ยาวผิดปกติบนกราฟแท่งเทียน
    - ตรงข้ามกับเหตุการณ์ที่กระทบอุปสงค์การเดินทาง (เช่น 9/11 ปี 2001) หรือเหตุการณ์ที่ตลาดรับรู้ข่าวล่วงหน้าไปแล้ว (สงครามอิรัก 2003) ราคามักปรับฐานลงหลังเหตุการณ์เริ่มขึ้นจริง ("Buy the rumor, sell the news")
@@ -560,9 +560,9 @@ plt.show()"""
         ),
         new_markdown_cell(
             """### การวิเคราะห์และตีความผลแบบจำลอง (Model Interpretation)
-- โมเดลทางสถิติและ Machine Learning ทั้ง 3 ตัวสามารถทำค่า **RMSE ต่ำกว่า Naive Baseline (`$8.733`)** ได้ทั้งหมด แม้ช่วงทดสอบ (`2019–2026`) จะเต็มไปด้วยเหตุการณ์ช็อกขนาดใหญ่ทั้ง COVID-19, สงครามรัสเซีย–ยูเครน และความตึงเครียดตะวันออกกลาง
-- **ARIMA(1,1,1)** ทำค่าความคลาดเคลื่อนด้านระดับราคาต่ำที่สุด (**MAE `$6.13`**, **RMSE `$8.53`**, **MAPE `8.56%`**)
-- **SARIMAX + GPR** ทำค่าความแม่นยำในการทำนาย**ทิศทางขึ้น/ลง (Directional Accuracy) สูงที่สุดที่ `59.57%`** สูงกว่าทุกโมเดล ชี้ให้เห็นว่าดัชนีความเสี่ยงสงคราม GPR ช่วยเพิ่มสัญญาณเตือนทิศทางตลาดแก่นักลงทุนได้จริง
+- โมเดลทางสถิติและ Machine Learning ทั้ง 3 ตัวสามารถทำค่า **RMSE ต่ำกว่า Naive Baseline (`$8.73`)** ได้ทั้งหมด แม้ช่วงทดสอบ (`2019–2026`) จะเต็มไปด้วยเหตุการณ์ช็อกขนาดใหญ่ทั้ง COVID-19, สงครามรัสเซีย–ยูเครน และความตึงเครียดตะวันออกกลาง
+- **ARIMA(1,1,1)** ทำค่าความคลาดเคลื่อนด้านระดับราคาต่ำที่สุด (**MAE `$6.14`**, **RMSE `$8.54`**, **MAPE `8.57%`**)
+- **Gradient Boosting + GPR** และ **SARIMAX + GPR** ทำค่าความแม่นยำในการทำนาย**ทิศทางขึ้น/ลง (Directional Accuracy) สูงที่สุดร่วมกันที่ `58.51%`** (เหนือกว่า ARIMA ที่ `57.45%`) โดย Gradient Boosting + GPR ทำ RMSE ได้อันดับ 2 (`$8.63`) ชี้ให้เห็นว่าดัชนีความเสี่ยงสงคราม GPR ช่วยเพิ่มสัญญาณเตือนทิศทางตลาดแก่นักลงทุนได้จริง
 - **Gradient Boosting + GPR** แสดงให้เห็นว่าตัวแปรกลุ่ม GPR (เช่น `gpr_shock_ratio_lag1`, `gprt_lag1`, `gpra_lag1`) มีน้ำหนักสำคัญในการปรับขนาดการเปลี่ยนแปลงราคา ซึ่งถูกนำไปใช้ต่อในฟีเจอร์ **GPR Shock Scenario Explorer** บนแดชบอร์ดเชิงโต้ตอบ
 
 ---

@@ -14,15 +14,14 @@ An end-to-end data analytics, time-series forecasting, and interactive dashboard
 ---
 
 ## Key Empirical Highlights (1987–2026)
-- **Regime Shift in Comparative Correlation Heatmap:** Under normal geopolitical conditions (`GPR < 114.6`), GPR–Volatility correlation is **`r = -0.20`**, but during High-GPR / War regimes (`GPR >= 114.6`) it surges to **`r = +0.59`** (`GPR Acts: +0.53`, `GPR Threats: +0.48`).
+- **Regime Shift in Comparative Correlation Heatmap:** Under normal geopolitical conditions (`GPR < 114.5`), GPR–Volatility correlation is **`r = -0.18`**, but during High-GPR / War regimes (`GPR >= 114.5`) it surges to **`r = +0.57`** (`GPR Threats: +0.53`, `GPR Acts: +0.48`).
 - **War Event Study (`T-30` to `T+90` trading days):**
   - *Gulf War (1990):* Peak Brent surge **`+86.3%`** in 39 trading days (Max 30d Volatility `93.2%`).
   - *Russia–Ukraine War (2022):* Peak Brent surge **`+31.5%`** in just **8 trading days** (Max 30d Volatility `81.4%`).
   - *9/11 & Afghanistan (2001):* Aviation demand shock pulled Brent `-10.9%` at `T+90` while volatility spiked to **`95.7%`**.
 - **Chronological Forecasting (20% Out-of-Sample Test: 2019–2026, 94 Months, Zero Leakage):**
-  - **ARIMA(1,1,1):** Lowest point error (**MAE `$6.13`**, **RMSE `$8.53`**, **MAPE `8.56%`**).
-  - **SARIMAX + GPR:** Highest Up/Down **Directional Accuracy (`59.57%`)**.
-  - **Gradient Boosting + GPR:** Outperforms Naive RMSE (`$8.69` vs `$8.73`) and powers the live **GPR Shock Scenario Explorer** on the dashboard.
+  - **ARIMA(1,1,1):** Lowest point error (**MAE `$6.14`**, **RMSE `$8.54`**, **MAPE `8.57%`**).
+  - **Gradient Boosting + GPR & SARIMAX + GPR:** Tied highest Up/Down **Directional Accuracy (`58.51%`)**, with Gradient Boosting + GPR ranking #2 in RMSE (**`$8.63`** vs. Naive `$8.73`) and powering the live **GPR Shock Scenario Explorer** on the dashboard.
 
 ---
 

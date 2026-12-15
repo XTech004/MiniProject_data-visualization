@@ -226,7 +226,7 @@ def build_presentation(data_dir: Path, charts_dir: Path, out_path: Path) -> Path
         ("01", "Data Collection", "EIA Spot (Brent/WTI)\nFed GPR Daily & Monthly\nYahoo Futures OHLCV", C_AMBER),
         ("02", "Data Preparation", "Trading-day merge_asof\nCOVID -WTI Guard Flag\nVolatility & OHLC Features", C_TEAL),
         ("03", "Visualization", "Line, Candlestick,\nComparative Heatmaps,\nPair Plot & Event Study", C_NAVY),
-        ("04", "Storytelling", "Regime Shift (-0.20→+0.59)\nSupply vs Demand Wars\nThreats vs Acts Impact", C_CRIMSON),
+        ("04", "Storytelling", "Regime Shift (-0.18→+0.57)\nSupply vs Demand Wars\nThreats vs Acts Impact", C_CRIMSON),
         ("05", "Forecasting", "ADF / ACF-PACF Check\nNaive, ARIMA, SARIMAX+GPR\nGradient Boosting + GPR", C_TEAL),
         ("06", "Dashboard", "Streamlit + Plotly Web App\n4 KPIs, 4 Interactive Tabs\nGPR Shock Simulator", C_AMBER),
     ]
@@ -255,7 +255,7 @@ def build_presentation(data_dir: Path, charts_dir: Path, out_path: Path) -> Path
     _add_bullets(s4, 0.88, 2.1, 5.5, 4.5, [
         ("EIA Spot Prices (Daily)", f"{len(daily):,} วันทำการ (1987-05-20 ถึง {daily['date'].max().date()}) ทั้ง Brent และ WTI"),
         ("Federal Reserve GPR Index", f"{len(monthly)} เดือน ครอบคลุม Global GPR, Threats, Acts และ 10 ประเทศสำคัญ (USA, RUS, UKR, ISR, SAU ฯลฯ)"),
-        ("Yahoo Finance Futures OHLCV", "5,029 แถว (2016–2026) สำหรับกราฟแท่งเทียนรายวันพร้อม Volume และ MA20/MA50"),
+        ("Yahoo Finance Futures OHLCV", "5,031 แถว (2016–2026) สำหรับกราฟแท่งเทียนรายวันพร้อม Volume, MA20/MA50 และติดธงวันที่ WTI ติดลบ"),
         ("ความสมบูรณ์ของข้อมูล", "0 Duplicate dates และเชื่อมข่าว GPR รายวันครบ 100% ด้วย merge_asof (tolerance 3 วัน)"),
     ], font_size=13)
 
@@ -304,7 +304,7 @@ def build_presentation(data_dir: Path, charts_dir: Path, out_path: Path) -> Path
     _add_card(s7, 0.55, 6.26, 12.23, 0.74, C_SOFT_AMBER, C_CRIMSON)
     tb = s7.shapes.add_textbox(Inches(0.82), Inches(6.34), Inches(11.8), Inches(0.58))
     tf = tb.text_frame; tf.word_wrap = True
-    p = tf.paragraphs[0]; p.text = "Major Finding (Regime Shift): ในตลาดปกติ GPR แทบไม่สัมพันธ์กับความผันผวน (r = -0.20) แต่เมื่อเข้าสู่ภาวะสงคราม (GPR ≥ 114.6) สหสัมพันธ์ระหว่าง GPR กับความผันผวนพุ่งสูงเป็น r = +0.59 (Acts +0.53, Threats +0.48)!"; p.font.name = FONT_MAIN; p.font.size = Pt(12); p.font.bold = True; p.font.color.rgb = C_NAVY
+    p = tf.paragraphs[0]; p.text = "Major Finding (Regime Shift): ในตลาดปกติ GPR แทบไม่สัมพันธ์กับความผันผวน (r = -0.18) แต่เมื่อเข้าสู่ภาวะสงคราม (GPR ≥ 114.5) สหสัมพันธ์ระหว่าง GPR กับความผันผวนพุ่งสูงเป็น r = +0.57 (Threats +0.53, Acts +0.48)!"; p.font.name = FONT_MAIN; p.font.size = Pt(12); p.font.bold = True; p.font.color.rgb = C_NAVY
 
     # ----------------------------------------------------------
     # SLIDE 8: 4. Visualization — Pair Plot & Country Risk Heatmap
@@ -398,9 +398,9 @@ def build_presentation(data_dir: Path, charts_dir: Path, out_path: Path) -> Path
     tb = s12.shapes.add_textbox(Inches(0.9), Inches(1.65), Inches(11.5), Inches(0.4))
     p = tb.text_frame.paragraphs[0]; p.text = "ข้อค้นพบและแนวทางปฏิบัติสำหรับนักลงทุนพลังงาน (Key Takeaways)"; p.font.name = FONT_MAIN; p.font.size = Pt(17); p.font.bold = True; p.font.color.rgb = C_NAVY
     _add_bullets(s12, 0.9, 2.18, 11.5, 2.55, [
-        ("1. จับสัญญาณ Regime Shift ที่ GPR ≥ 115 (P75)", "เมื่อความเสี่ยงสงครามทะลุ P75 ความสัมพันธ์ GPR–Volatility พุ่งจาก -0.20 เป็น +0.59 ควรปรับลด Leverage และทำ Volatility Hedging ทันที"),
+        ("1. จับสัญญาณ Regime Shift ที่ GPR ≥ 115 (P75)", "เมื่อความเสี่ยงสงครามทะลุ P75 ความสัมพันธ์ GPR–Volatility พุ่งจาก -0.18 เป็น +0.57 ควรปรับลด Leverage และทำ Volatility Hedging ทันที"),
         ("2. แยกแยะ Supply Shock vs. Demand Shock", "สงครามที่กระทบแหล่งผลิต/เส้นทางขนส่งดัน Brent พุ่งแรงและถ่าง Spread กว้าง ต่างจากวิกฤตอุปสงค์ที่ราคาลงแต่ความผันผวนสูง"),
-        ("3. ใช้สัญญาณ GPR เสริมการจับทิศทางตลาด", f"SARIMAX + GPR เพิ่มความแม่นยำทิศทางขึ้น/ลงเป็น {best_dir['directional_accuracy']:.2f}% ขณะที่ ARIMA คุมความคลาดเคลื่อนระดับราคาได้ดีที่สุด (MAE ${best_rmse['mae']:.2f})"),
+        ("3. ใช้สัญญาณ GPR เสริมการจับทิศทางตลาด", f"ทั้ง Gradient Boosting + GPR และ SARIMAX + GPR ทำความแม่นยำทิศทางสูงสุดร่วมกันที่ {best_dir['directional_accuracy']:.2f}% ขณะที่ ARIMA คุมความคลาดเคลื่อนระดับราคาได้ดีที่สุด (MAE ${best_rmse['mae']:.2f})"),
     ], font_size=13.5)
 
     _add_card(s12, 0.6, 5.18, 12.13, 1.72, C_NAVY)

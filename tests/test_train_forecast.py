@@ -10,13 +10,16 @@ from src.train_forecast import (
 )
 
 
-def test_supervised_features_have_no_contemporaneous_leakage():
+def test_supervised_features_have_no_contemporaneous_leakage_or_month_gaps():
     df = pd.read_csv("data/processed/oil_gpr_monthly.csv", parse_dates=["date"])
     feat_df, feature_cols = build_supervised_features(df)
     forbidden = {"brent_mean", "brent_close", "wti_mean", "gpr", "gprt", "gpra"}
     assert forbidden.isdisjoint(set(feature_cols))
     assert all("_lag" in c or "_roll" in c for c in feature_cols)
     assert feat_df["date"].is_monotonic_increasing
+    # Review Finding #3: Verify strictly contiguous monthly sequence (zero missing months)
+    month_steps = feat_df["date"].dt.to_period("M").astype(int).diff().dropna()
+    assert (month_steps == 1).all(), f"Found non-contiguous month jumps: {month_steps[month_steps != 1].to_dict()}"
 
 
 def test_evaluate_predictions_metrics_range():
@@ -28,9 +31,9 @@ def test_evaluate_predictions_metrics_range():
     assert m["directional_accuracy"] == 100.0
 
 
-def test_train_and_evaluate_outputs_four_models_and_artifacts():
+def test_train_and_evaluate_outputs_four_models_and_artifacts(tmp_path):
     paths = train_and_evaluate(
-        Path("data/processed/oil_gpr_monthly.csv"), Path("data/processed")
+        Path("data/processed/oil_gpr_monthly.csv"), tmp_path
     )
     metrics = pd.read_csv(paths["metrics"])
     preds = pd.read_csv(paths["predictions"], parse_dates=["date"])

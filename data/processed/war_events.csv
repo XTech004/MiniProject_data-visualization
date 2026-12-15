@@ -1,0 +1,7 @@
+event_id,event_name,start_date,end_date,region,category,description
+gulf_war_1990,Gulf War (Kuwait Invasion),1990-08-02,1991-02-28,Middle East,Interstate War,"Iraq invaded Kuwait, triggering a sharp oil supply shock and coalition military response."
+sep11_afghanistan_2001,9/11 & Afghanistan War,2001-09-11,2001-12-31,Global / Central Asia,Terrorism & War,9/11 attacks followed by US-led military operations in Afghanistan; aviation demand collapsed briefly.
+iraq_war_2003,Iraq War Invasion,2003-03-20,2003-05-01,Middle East,Interstate War,US-led invasion of Iraq; market priced in pre-war threat premium before prices eased post-invasion.
+arab_spring_libya_2011,Arab Spring & Libyan Civil War,2011-02-15,2011-10-20,Middle East & North Africa,Regional Conflict,Uprisings across MENA and Libyan oil export disruption pushed Brent well above WTI.
+russia_ukraine_2022,Russia-Ukraine War,2022-02-24,2022-08-31,Eastern Europe,Interstate War,Russia's full-scale invasion of Ukraine and Western energy sanctions drove Brent above $120/bbl.
+middle_east_2023,Israel-Hamas & Red Sea Escalation,2023-10-07,2024-04-30,Middle East,Regional Conflict,Israel-Hamas war and Red Sea shipping disruptions heightened Middle East supply-route risk.
